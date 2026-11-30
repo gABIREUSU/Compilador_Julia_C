@@ -39,7 +39,7 @@ static char *duplicar(const char *s) {
     return p;
 }
 
-static unsigned long funcao_hash(const char *s) {
+unsigned long simbolos_hash(const char *s) {
     unsigned long h = 5381;
     int c;
     while ((c = (unsigned char)*s++)) {
@@ -49,7 +49,7 @@ static unsigned long funcao_hash(const char *s) {
 }
 
 Entrada *simbolos_buscar(const char *lexema) {
-    Entrada *e = baldes[funcao_hash(lexema) % TAM_BALDES];
+    Entrada *e = baldes[simbolos_hash(lexema) % TAM_BALDES];
     while (e != NULL) {
         if (strcmp(e->lexema, lexema) == 0) return e;
         e = e->proxima;
@@ -60,7 +60,7 @@ Entrada *simbolos_buscar(const char *lexema) {
 Entrada *simbolos_inserir(const char *lexema, CategoriaSimbolo categoria,
                           TipoToken token, int linha) {
     Entrada *e = alocar(sizeof *e);
-    unsigned long b = funcao_hash(lexema) % TAM_BALDES;
+    unsigned long b = simbolos_hash(lexema) % TAM_BALDES;
 
     e->lexema = duplicar(lexema);
     e->categoria = categoria;

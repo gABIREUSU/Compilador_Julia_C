@@ -18,6 +18,10 @@ void entrada_fechar(void) {
     }
 }
 
+int entrada_eh_continuacao_utf8(int c) {
+    return c != EOF && (c & 0xC0) == 0x80;
+}
+
 int entrada_ler(void) {
     int c = fgetc(arq);
     linha_ant = linha;
@@ -25,7 +29,7 @@ int entrada_ler(void) {
     if (c == '\n') {
         linha++;
         coluna = 1;
-    } else if (c != EOF) {
+    } else if (c != EOF && !entrada_eh_continuacao_utf8(c)) {
         coluna++;
     }
     return c;

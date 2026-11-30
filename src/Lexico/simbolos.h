@@ -15,6 +15,7 @@ typedef struct Entrada {
     struct Entrada *proxima;
 } Entrada;
 
+unsigned long simbolos_hash(const char *s);
 void     simbolos_inicializar(void);
 Entrada *simbolos_buscar(const char *lexema);
 Entrada *simbolos_inserir(const char *lexema, CategoriaSimbolo categoria,

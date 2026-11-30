@@ -8,5 +8,6 @@ void entrada_devolver(int c);
 int  entrada_espiar(void);
 int  entrada_linha(void);
 int  entrada_coluna(void);
+int  entrada_eh_continuacao_utf8(int c);
 
 #endif

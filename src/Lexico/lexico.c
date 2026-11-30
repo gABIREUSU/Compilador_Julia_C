@@ -24,14 +24,16 @@ typedef enum {
     Q_EXP, Q_EXP_SINAL, Q_EXP_DIG,
     Q_STR, Q_STR_ESC,
     Q_MENOR, Q_MAIOR, Q_IGUAL, Q_EXCL, Q_ECOM, Q_BVERT,
+    Q_MAIS, Q_MENOS, Q_VEZES, Q_BARRA, Q_DOIS_PONTOS,
 
     F_ID, F_INT, F_FLOAT, F_STRING,
     F_MAIS, F_MENOS, F_VEZES, F_DIV, F_RESTO, F_POTENCIA,
-    F_ATRIB, F_IGUAL, F_DIFERENTE,
+    F_ATRIB, F_MAIS_ATRIB, F_MENOS_ATRIB, F_VEZES_ATRIB, F_DIV_ATRIB,
+    F_IGUAL, F_DIFERENTE,
     F_MENOR, F_MENOR_IGUAL, F_MAIOR, F_MAIOR_IGUAL,
     F_E_LOGICO, F_OU_LOGICO, F_NAO,
     F_ABRE_PAR, F_FECHA_PAR, F_ABRE_COL, F_FECHA_COL,
-    F_VIRGULA, F_PONTO_VIRGULA, F_DOIS_PONTOS,
+    F_VIRGULA, F_PONTO_VIRGULA, F_DOIS_PONTOS, F_ANOTACAO_TIPO,
     F_NEWLINE, F_EOF,
 
     E_CARACTERE, E_STRING, E_NUMERO, E_OPERADOR,
@@ -54,9 +56,8 @@ static void def_final(Estado f, TipoToken t, int ret) {
     token_do_estado[f] = t;
     retrocede[f] = ret;
 }
-static void def_erro(Estado e, CodigoErro cod, int ret) {
+static void def_erro(Estado e, CodigoErro cod) {
     erro_do_estado[e] = cod;
-    retrocede[e] = ret;
 }
 
 void lexico_iniciar(void) {
@@ -64,10 +65,10 @@ void lexico_iniciar(void) {
     trans(Q_INICIAL, C_LETRA, Q_ID);
     trans(Q_INICIAL, C_EXP, Q_ID);
     trans(Q_INICIAL, C_DIGITO, Q_INT);
-    trans(Q_INICIAL, C_MAIS, F_MAIS);
-    trans(Q_INICIAL, C_MENOS, F_MENOS);
-    trans(Q_INICIAL, C_VEZES, F_VEZES);
-    trans(Q_INICIAL, C_BARRA, F_DIV);
+    trans(Q_INICIAL, C_MAIS, Q_MAIS);
+    trans(Q_INICIAL, C_MENOS, Q_MENOS);
+    trans(Q_INICIAL, C_VEZES, Q_VEZES);
+    trans(Q_INICIAL, C_BARRA, Q_BARRA);
     trans(Q_INICIAL, C_PERCENT, F_RESTO);
     trans(Q_INICIAL, C_CIRCUNFLEXO, F_POTENCIA);
     trans(Q_INICIAL, C_IGUAL, Q_IGUAL);
@@ -82,7 +83,7 @@ void lexico_iniciar(void) {
     trans(Q_INICIAL, C_FECHA_COL, F_FECHA_COL);
     trans(Q_INICIAL, C_VIRGULA, F_VIRGULA);
     trans(Q_INICIAL, C_PONTO_VIRGULA, F_PONTO_VIRGULA);
-    trans(Q_INICIAL, C_DOIS_PONTOS, F_DOIS_PONTOS);
+    trans(Q_INICIAL, C_DOIS_PONTOS, Q_DOIS_PONTOS);
     trans(Q_INICIAL, C_ASPAS, Q_STR);
     trans(Q_INICIAL, C_NEWLINE, F_NEWLINE);
     trans(Q_INICIAL, C_EOF, F_EOF);
@@ -138,15 +139,25 @@ void lexico_iniciar(void) {
     padrao(Q_EXCL,  F_NAO);      trans(Q_EXCL,  C_IGUAL, F_DIFERENTE);
     padrao(Q_ECOM,  E_OPERADOR); trans(Q_ECOM,  C_ECOMERCIAL, F_E_LOGICO);
     padrao(Q_BVERT, E_OPERADOR); trans(Q_BVERT, C_BARRA_VERT, F_OU_LOGICO);
+    padrao(Q_MAIS,  F_MAIS);     trans(Q_MAIS,  C_IGUAL, F_MAIS_ATRIB);
+    padrao(Q_MENOS, F_MENOS);    trans(Q_MENOS, C_IGUAL, F_MENOS_ATRIB);
+    padrao(Q_VEZES, F_VEZES);    trans(Q_VEZES, C_IGUAL, F_VEZES_ATRIB);
+    padrao(Q_BARRA, F_DIV);      trans(Q_BARRA, C_IGUAL, F_DIV_ATRIB);
+    padrao(Q_DOIS_PONTOS, F_DOIS_PONTOS);
+    trans(Q_DOIS_PONTOS, C_DOIS_PONTOS, F_ANOTACAO_TIPO);
 
     def_final(F_ID, TOK_ID, 1);
     def_final(F_INT, TOK_INT, 1);
     def_final(F_FLOAT, TOK_FLOAT, 1);
     def_final(F_STRING, TOK_STRING, 0);
-    def_final(F_MAIS, TOK_MAIS, 0);
-    def_final(F_MENOS, TOK_MENOS, 0);
-    def_final(F_VEZES, TOK_VEZES, 0);
-    def_final(F_DIV, TOK_DIV, 0);
+    def_final(F_MAIS, TOK_MAIS, 1);
+    def_final(F_MENOS, TOK_MENOS, 1);
+    def_final(F_VEZES, TOK_VEZES, 1);
+    def_final(F_DIV, TOK_DIV, 1);
+    def_final(F_MAIS_ATRIB, TOK_MAIS_ATRIB, 0);
+    def_final(F_MENOS_ATRIB, TOK_MENOS_ATRIB, 0);
+    def_final(F_VEZES_ATRIB, TOK_VEZES_ATRIB, 0);
+    def_final(F_DIV_ATRIB, TOK_DIV_ATRIB, 0);
     def_final(F_RESTO, TOK_RESTO, 0);
     def_final(F_POTENCIA, TOK_POTENCIA, 0);
     def_final(F_ATRIB, TOK_ATRIB, 1);
@@ -165,14 +176,15 @@ void lexico_iniciar(void) {
     def_final(F_FECHA_COL, TOK_FECHA_COL, 0);
     def_final(F_VIRGULA, TOK_VIRGULA, 0);
     def_final(F_PONTO_VIRGULA, TOK_PONTO_VIRGULA, 0);
-    def_final(F_DOIS_PONTOS, TOK_DOIS_PONTOS, 0);
+    def_final(F_DOIS_PONTOS, TOK_DOIS_PONTOS, 1);
+    def_final(F_ANOTACAO_TIPO, TOK_ANOTACAO_TIPO, 0);
     def_final(F_NEWLINE, TOK_NEWLINE, 0);
     def_final(F_EOF, TOK_EOF, 0);
 
-    def_erro(E_CARACTERE, ERR_CARACTERE_INVALIDO, 0);
-    def_erro(E_STRING, ERR_STRING_NAO_FECHADA, 0);
-    def_erro(E_NUMERO, ERR_NUMERO_MALFORMADO, 0);
-    def_erro(E_OPERADOR, ERR_OPERADOR_INCOMPLETO, 1);
+    def_erro(E_CARACTERE, ERR_CARACTERE_INVALIDO);
+    def_erro(E_STRING, ERR_STRING_NAO_FECHADA);
+    def_erro(E_NUMERO, ERR_NUMERO_MALFORMADO);
+    def_erro(E_OPERADOR, ERR_OPERADOR_INCOMPLETO);
 }
 
 static Classe classe_de(int c) {
@@ -213,8 +225,38 @@ static int eh_delimitador(int c) {
     return c == EOF || c == ' ' || c == '\t' || c == '\r' || c == '\n' || c == ';';
 }
 
-static void recuperar(void) {
+static void pular_ate_delimitador(void) {
     while (!eh_delimitador(entrada_espiar())) entrada_ler();
+}
+
+static void pular_comentario_de_bloco(int linha, int coluna) {
+    int nivel = 1;
+    while (nivel > 0) {
+        int c = entrada_ler();
+        if (c == EOF) {
+            erros_registrar(ERR_COMENTARIO_NAO_FECHADO, linha, coluna, "#=");
+            return;
+        }
+        if (c == '=' && entrada_espiar() == '#') {
+            entrada_ler();
+            nivel--;
+        } else if (c == '#' && entrada_espiar() == '=') {
+            entrada_ler();
+            nivel++;
+        }
+    }
+}
+
+static void pular_comentario(void) {
+    int linha = entrada_linha();
+    int coluna = entrada_coluna();
+    entrada_ler();
+    if (entrada_espiar() == '=') {
+        entrada_ler();
+        pular_comentario_de_bloco(linha, coluna);
+    } else {
+        while (entrada_espiar() != '\n' && entrada_espiar() != EOF) entrada_ler();
+    }
 }
 
 static void pular_espacos_e_comentarios(void) {
@@ -223,20 +265,34 @@ static void pular_espacos_e_comentarios(void) {
         if (c == ' ' || c == '\t' || c == '\r') {
             entrada_ler();
         } else if (c == '#') {
-            while ((c = entrada_espiar()) != '\n' && c != EOF) entrada_ler();
+            pular_comentario();
         } else {
             break;
         }
     }
 }
 
-static void reportar(CodigoErro cod, int linha, int coluna, const char *lexema, int c) {
-    char trecho[TAM_LEXEMA + 2];
-    size_t n = strlen(lexema);
-    memcpy(trecho, lexema, n);
-    if (c != EOF && isprint(c) && c != ' ') trecho[n++] = (char)c;
+static int eh_parte_de_palavra(int c) {
+    return isalnum(c) || c == '_' || c == '.';
+}
+
+static void tratar_erro(Estado estado, const char *lexema, int c, int linha, int coluna) {
+    char trecho[TAM_LEXEMA + 4];
+    int n = snprintf(trecho, sizeof trecho, "%s", lexema);
+
+    if (estado == E_CARACTERE) {
+        trecho[n++] = (char)c;
+        for (int i = 0; i < 3 && entrada_eh_continuacao_utf8(entrada_espiar()); i++) {
+            trecho[n++] = (char)entrada_ler();
+        }
+    } else if (estado == E_NUMERO && eh_parte_de_palavra(c)) {
+        trecho[n++] = (char)c;
+        while (eh_parte_de_palavra(entrada_espiar())) entrada_ler();
+    } else {
+        entrada_devolver(c);
+    }
     trecho[n] = '\0';
-    erros_registrar(cod, linha, coluna, trecho);
+    erros_registrar(erro_do_estado[estado], linha, coluna, trecho);
 }
 
 static Token montar_token(Estado estado, const char *lexema, int linha, int coluna) {
@@ -295,7 +351,7 @@ Token lexico_proximo_token(void) {
             lexema[n] = '\0';
             if (n >= TAM_LEXEMA - 1) {
                 erros_registrar(ERR_LEXEMA_LONGO, linha_ini, col_ini, lexema);
-                recuperar();
+                pular_ate_delimitador();
                 break;
             }
 
@@ -303,13 +359,7 @@ Token lexico_proximo_token(void) {
             Estado novo = matriz[estado][classe_de(c)];
 
             if (eh_erro(novo)) {
-                reportar(erro_do_estado[novo], linha_ini, col_ini, lexema, c);
-                if (retrocede[novo]) {
-                    entrada_devolver(c);
-                } else {
-                    if (eh_delimitador(c)) entrada_devolver(c);
-                    recuperar();
-                }
+                tratar_erro(novo, lexema, c, linha_ini, col_ini);
                 break;
             }
 
